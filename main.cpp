@@ -108,7 +108,7 @@ std::vector<std::vector<double>> RotateTrack(const std::vector<f1Sample>& lap) {
     for (const auto& r : lap) {
       NewXValue = (r.x)*cos(DegreesToRadians(i)) - (r.y)*sin(DegreesToRadians(i));
       NewYValue = (r.x)*sin(DegreesToRadians(i)) + (r.y)*cos(DegreesToRadians(i));
-      RotatedLap.push_back({NewXValue,NewYValue});// rotated the values based off each degree in the loop
+      RotatedLap.push_back({NewXValue,NewYValue,r.time,r.distance,r.speed});// rotated the values based off each degree in the loop
     }
     CurrentBounds = FindBounds(RotatedLap);// is entered into bounds to find the min and max of x and y values
     MinimumScaleFound = FindScale(CurrentBounds);
@@ -131,9 +131,35 @@ std::vector<std::vector<double>> LapsToPixels(Bounds b, std::vector<std::vector<
   for (const auto& j : lap) {
     PixelX = 40 + (j[0] - b.minX)*MinimumAxisValue;
     PixelY = HEIGHT - MARGIN -  (j[1] - b.minY)*MinimumAxisValue;
-    pixels.push_back({PixelX,PixelY});
+    pixels.push_back({PixelX,PixelY,j[2],j[3],j[4]});
   }
   return pixels;
+}
+
+Vector2 CarPositioning(double CurrentTime, std::vector<std::vector<double>>& lap) {
+  bool CoordinatesFound = false;
+  for (int TimeDetective = 0; TimeDetective<lap.size()-1; TimeDetective++) {
+    if (lap[TimeDetective][2] < CurrentTime and CurrentTime < lap[TimeDetective+1][2]) {
+      double Time1 = lap[TimeDetective][2];
+      double Time2 = lap[TimeDetective+1][2];
+      double x1 = lap[TimeDetective][0];
+      double x2 = lap[TimeDetective+1][0];
+      double CurrentX = x1 + (CurrentTime - Time1)*((x2-x1)/(Time2-Time1));
+
+      double y1 = lap[TimeDetective][1];
+      double y2 = lap[TimeDetective+1][1];
+      double CurrentY = y1 + (CurrentTime - Time1)*((y2-y1)/(Time2-Time1));
+      CoordinatesFound = true;
+      return {(float)CurrentX,(float)CurrentY};
+    }
+    else if (lap[TimeDetective][2] == CurrentTime) {
+      CoordinatesFound = true;
+      return {(float)lap[TimeDetective][0],(float)lap[TimeDetective][1]};
+    }
+  }
+  if (!CoordinatesFound) {
+      return {(float)lap.back()[0],(float)lap.back()[1]};
+    }
 }
 
 int main() {
@@ -147,18 +173,23 @@ int main() {
   auto boundsVer = FindBounds(RotatedVer);
   std::vector<std::vector<double>> PixelsReceivedVER = LapsToPixels(boundsVer, RotatedVer);
 
+  Vector2 pos = CarPositioning(1000,PixelsReceivedPIA);
+  printf("Position: (%.2f, %.2f)\n", pos.x, pos.y);
+
   InitWindow(WIDTH, HEIGHT, "F1 Telemetry Comparer");
   SetTargetFPS(60);
 
+  double t = 0.0;
   while (!WindowShouldClose()) {
     BeginDrawing();
     ClearBackground(BLACK);
+    t += GetFrameTime();
 
     for (const auto& point : PixelsReceivedPIA) {
       DrawCircleV(
         Vector2{ (float)point[0], (float)point[1]},
         3.0f,
-        ORANGE
+        GRAY
       );
       }
 
@@ -166,9 +197,21 @@ int main() {
       DrawCircleV(
         Vector2{ (float)point[0], (float)point[1]},
         3.0f,
-        BLUE
+        GRAY
       );
       }
+
+      DrawCircleV(
+        CarPositioning(t,PixelsReceivedPIA),
+        10.0f,
+        ORANGE
+      );
+
+      DrawCircleV(
+        CarPositioning(t,PixelsReceivedVER),
+        10.0f,
+        BLUE
+      );
 
     EndDrawing();
     }
