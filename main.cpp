@@ -130,7 +130,7 @@ std::vector<std::vector<double>> LapsToPixels(Bounds b, std::vector<std::vector<
 
   for (const auto& j : lap) {
     PixelX = 40 + (j[0] - b.minX)*MinimumAxisValue;
-    PixelY = HEIGHT - (j[1] - b.minY)*MinimumAxisValue;
+    PixelY = HEIGHT - MARGIN -  (j[1] - b.minY)*MinimumAxisValue;
     pixels.push_back({PixelX,PixelY});
   }
   return pixels;
@@ -157,7 +157,7 @@ int main() {
     for (const auto& point : PixelsReceivedPIA) {
       DrawCircleV(
         Vector2{ (float)point[0], (float)point[1]},
-        10.0f,
+        3.0f,
         ORANGE
       );
       }
@@ -165,7 +165,7 @@ int main() {
       for (const auto& point : PixelsReceivedVER) {
       DrawCircleV(
         Vector2{ (float)point[0], (float)point[1]},
-        10.0f,
+        3.0f,
         BLUE
       );
       }
