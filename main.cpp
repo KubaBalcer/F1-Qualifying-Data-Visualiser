@@ -84,29 +84,48 @@ double DegreesToRadians(double NumInDegrees) {
   return NumInRadians;
 }
 
-std::vector<std::vector<double>> RotateTrack(const std::vector<f1Sample>& lap) {
-  double NewXValue;
-  double NewYValue;
-  std::vector<std::vector<double>> RotatedLap;
-  for (const auto& r : lap) {
-    NewXValue = (r.x)*cos(DegreesToRadians(302)) - (r.y)*sin(DegreesToRadians(302));
-    NewYValue = (r.x)*sin(DegreesToRadians(302)) + (r.y)*cos(DegreesToRadians(302));
-    RotatedLap.push_back({NewXValue,NewYValue});
-  }
-  return RotatedLap;
-}
-
-std::vector<std::vector<double>> LapsToPixels(Bounds b, std::vector<std::vector<double>>& lap) {
+double FindScale(Bounds b) {
   double RangeX = b.maxX - b.minX;
   double RangeY = b.maxY - b.minY;
 
   double ScaleX = (WIDTH - 2*MARGIN)/RangeX;//1720 and 920 were chosen as this seems like a decent amount of margin that can be given to the window
   double ScaleY = (HEIGHT - 2*MARGIN)/RangeY;
 
+  double MinimumAxisValue = std:: min(ScaleX,ScaleY);
+  return MinimumAxisValue;
+}
+
+std::vector<std::vector<double>> RotateTrack(const std::vector<f1Sample>& lap) {
+  double NewXValue;
+  double NewYValue;
+  double CurrentMinimumScale = 0;
+  Bounds CurrentBounds;
+  double MinimumScaleFound;
+  std::vector<std::vector<double>> FinalRotatedLap;
+  // std::vector<std::vector<double>> RotatedLap;
+  for (int i=0; i<360;i++) {
+    std::vector<std::vector<double>> RotatedLap;
+    for (const auto& r : lap) {
+      NewXValue = (r.x)*cos(DegreesToRadians(i)) - (r.y)*sin(DegreesToRadians(i));
+      NewYValue = (r.x)*sin(DegreesToRadians(i)) + (r.y)*cos(DegreesToRadians(i));
+      RotatedLap.push_back({NewXValue,NewYValue});// rotated the values based off each degree in the loop
+    }
+    CurrentBounds = FindBounds(RotatedLap);// is entered into bounds to find the min and max of x and y values
+    MinimumScaleFound = FindScale(CurrentBounds);
+    if (MinimumScaleFound >= CurrentMinimumScale) {
+      CurrentMinimumScale = MinimumScaleFound;
+      FinalRotatedLap = RotatedLap;
+    }
+  }
+  return FinalRotatedLap;
+}
+
+std::vector<std::vector<double>> LapsToPixels(Bounds b, std::vector<std::vector<double>>& lap) {//edit start
+  Bounds bounds = FindBounds(lap);
+  double MinimumAxisValue = FindScale(bounds);
+
   double PixelX;
   double PixelY;
-
-  double MinimumAxisValue = std:: min(ScaleX,ScaleY);
   std::vector<std::vector<double>> pixels;
 
   for (const auto& j : lap) {
@@ -121,8 +140,6 @@ int main() {
   auto pia = loadLap("PIA.csv");
   auto RotatedPia = RotateTrack(pia);
   auto bounds = FindBounds(RotatedPia);
-  std::cout << bounds.minX << " " << bounds.maxX << " "
-          << bounds.minY << " " << bounds.maxY << "\n";
   std::vector<std::vector<double>> PixelsReceived = LapsToPixels(bounds, RotatedPia);
 
   InitWindow(WIDTH, HEIGHT, "F1 Telemetry Comparer");
