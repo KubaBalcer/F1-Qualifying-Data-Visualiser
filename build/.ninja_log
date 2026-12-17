@@ -1,0 +1,15 @@
+# ninja log v7
+19	374	8192197793336608	CMakeFiles/f1.dir/main.cpp.obj	81fc589a6b6ec5ff
+375	489	8192197796896429	f1.exe	ac77a3e84edeacc
+2	175	8189793211300437	build.ninja	6e4e01e4ed4d920d
+2	175	8189793211300437	C:/Users/kubab/Downloads/F1 Telemetry C++ App/build/cmake_install.cmake	6e4e01e4ed4d920d
+21	382	8192197948400968	CMakeFiles/f1.dir/main.cpp.obj	81fc589a6b6ec5ff
+383	495	8192197952025949	f1.exe	ac77a3e84edeacc
+18	378	8192198130208977	CMakeFiles/f1.dir/main.cpp.obj	81fc589a6b6ec5ff
+379	490	8192198133817318	f1.exe	ac77a3e84edeacc
+18	395	8192198694869533	CMakeFiles/f1.dir/main.cpp.obj	81fc589a6b6ec5ff
+395	509	8192198698648187	f1.exe	ac77a3e84edeacc
+17	375	8192199024055584	CMakeFiles/f1.dir/main.cpp.obj	81fc589a6b6ec5ff
+376	496	8192199027651048	f1.exe	ac77a3e84edeacc
+17	372	8192199527761068	CMakeFiles/f1.dir/main.cpp.obj	81fc589a6b6ec5ff
+373	487	8192199531317173	f1.exe	ac77a3e84edeacc

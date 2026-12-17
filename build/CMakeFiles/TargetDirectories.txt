@@ -1,0 +1,3 @@
+C:/Users/kubab/Downloads/F1 Telemetry C++ App/build/CMakeFiles/f1.dir
+C:/Users/kubab/Downloads/F1 Telemetry C++ App/build/CMakeFiles/edit_cache.dir
+C:/Users/kubab/Downloads/F1 Telemetry C++ App/build/CMakeFiles/rebuild_cache.dir
