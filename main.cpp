@@ -139,8 +139,13 @@ std::vector<std::vector<double>> LapsToPixels(Bounds b, std::vector<std::vector<
 int main() {
   auto pia = loadLap("PIA.csv");
   auto RotatedPia = RotateTrack(pia);
-  auto bounds = FindBounds(RotatedPia);
-  std::vector<std::vector<double>> PixelsReceived = LapsToPixels(bounds, RotatedPia);
+  auto boundsPIA = FindBounds(RotatedPia);
+  std::vector<std::vector<double>> PixelsReceivedPIA = LapsToPixels(boundsPIA, RotatedPia);
+
+  auto ver = loadLap("VER.csv");
+  auto RotatedVer = RotateTrack(ver);
+  auto boundsVer = FindBounds(RotatedVer);
+  std::vector<std::vector<double>> PixelsReceivedVER = LapsToPixels(boundsVer, RotatedVer);
 
   InitWindow(WIDTH, HEIGHT, "F1 Telemetry Comparer");
   SetTargetFPS(60);
@@ -149,13 +154,22 @@ int main() {
     BeginDrawing();
     ClearBackground(BLACK);
 
-    for (const auto& point : PixelsReceived) {
+    for (const auto& point : PixelsReceivedPIA) {
       DrawCircleV(
         Vector2{ (float)point[0], (float)point[1]},
         10.0f,
         ORANGE
       );
       }
+
+      for (const auto& point : PixelsReceivedVER) {
+      DrawCircleV(
+        Vector2{ (float)point[0], (float)point[1]},
+        10.0f,
+        BLUE
+      );
+      }
+
     EndDrawing();
     }
     CloseWindow();
