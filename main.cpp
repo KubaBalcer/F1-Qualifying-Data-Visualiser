@@ -5,6 +5,7 @@
 #include "vector"
 #include "iostream"
 #include "algorithm"
+#include <math.h>
 
 const int HEIGHT = 1000;
 const int WIDTH = 1800;
@@ -53,7 +54,7 @@ struct Bounds{
   double maxY;
 };
 
-Bounds FindBounds(const std::vector<f1Sample>& lap) {
+Bounds FindBounds(std::vector<std::vector<double>>& lap) {
   Bounds b;
   b.minX = 1000000;
   b.maxX = -1000000;
@@ -61,23 +62,41 @@ Bounds FindBounds(const std::vector<f1Sample>& lap) {
   b.maxY = -1000000;
 
   for (const auto& k : lap) {
-    if (k.x < b.minX) {
-      b.minX = k.x;
+    if (k[0] < b.minX) {
+      b.minX = k[0];
     }
-    if (k.x > b.maxX) {
-      b.maxX = k.x;
+    if (k[0] > b.maxX) {
+      b.maxX = k[0];
     }
-    if (k.y < b.minY) {
-      b.minY = k.y;
+    if (k[1] < b.minY) {
+      b.minY = k[1];
     }
-    if (k.y > b.maxY) {
-      b.maxY = k.y;
+    if (k[1] > b.maxY) {
+      b.maxY = k[1];
     } 
   }
   return b;
 }
 
-std::vector<std::vector<double>> LapsToPixels(Bounds b, const std::vector<f1Sample>& lap) {
+double DegreesToRadians(double NumInDegrees) {
+  const double pi = 3.14159265358979323846;
+  double NumInRadians = (pi/180)*NumInDegrees;
+  return NumInRadians;
+}
+
+std::vector<std::vector<double>> RotateTrack(const std::vector<f1Sample>& lap) {
+  double NewXValue;
+  double NewYValue;
+  std::vector<std::vector<double>> RotatedLap;
+  for (const auto& r : lap) {
+    NewXValue = (r.x)*cos(DegreesToRadians(302)) - (r.y)*sin(DegreesToRadians(302));
+    NewYValue = (r.x)*sin(DegreesToRadians(302)) + (r.y)*cos(DegreesToRadians(302));
+    RotatedLap.push_back({NewXValue,NewYValue});
+  }
+  return RotatedLap;
+}
+
+std::vector<std::vector<double>> LapsToPixels(Bounds b, std::vector<std::vector<double>>& lap) {
   double RangeX = b.maxX - b.minX;
   double RangeY = b.maxY - b.minY;
 
@@ -91,8 +110,8 @@ std::vector<std::vector<double>> LapsToPixels(Bounds b, const std::vector<f1Samp
   std::vector<std::vector<double>> pixels;
 
   for (const auto& j : lap) {
-    PixelX = 40 + (j.x - b.minX)*MinimumAxisValue;
-    PixelY = HEIGHT - (j.y - b.minY)*MinimumAxisValue;
+    PixelX = 40 + (j[0] - b.minX)*MinimumAxisValue;
+    PixelY = HEIGHT - (j[1] - b.minY)*MinimumAxisValue;
     pixels.push_back({PixelX,PixelY});
   }
   return pixels;
@@ -100,10 +119,11 @@ std::vector<std::vector<double>> LapsToPixels(Bounds b, const std::vector<f1Samp
 
 int main() {
   auto pia = loadLap("PIA.csv");
-  auto bounds = FindBounds(pia);
+  auto RotatedPia = RotateTrack(pia);
+  auto bounds = FindBounds(RotatedPia);
   std::cout << bounds.minX << " " << bounds.maxX << " "
           << bounds.minY << " " << bounds.maxY << "\n";
-  std::vector<std::vector<double>> PixelsReceived = LapsToPixels(bounds, pia);
+  std::vector<std::vector<double>> PixelsReceived = LapsToPixels(bounds, RotatedPia);
 
   InitWindow(WIDTH, HEIGHT, "F1 Telemetry Comparer");
   SetTargetFPS(60);
