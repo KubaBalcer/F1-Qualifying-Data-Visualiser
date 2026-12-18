@@ -6,10 +6,18 @@
 #include "iostream"
 #include "algorithm"
 #include <math.h>
+#include <list>
+#include <cmath>
+#include <iterator>
 
 const int HEIGHT = 1000;
 const int WIDTH = 1800;
 const int MARGIN = 40;
+
+// struct Vector2 {
+//   double x;
+//   double y;
+// };
 
 struct f1Sample{
   double time;
@@ -17,6 +25,13 @@ struct f1Sample{
   double y;     // time,x,y, speed and distance
   double speed;
   double distance;
+};
+
+struct DriverLap{
+  std::vector<double> time;
+  std::vector<double> distance;
+  std::vector<double> pathdistance;
+  std::vector<std::vector<double>> position;
 };
 
 std::vector<f1Sample> loadLap(const std::string& filename) {
@@ -136,99 +151,83 @@ std::vector<std::vector<double>> LapsToPixels(Bounds b, std::vector<std::vector<
   return pixels;
 }
 
-Vector2 CarPositioningLinear(double CurrentTime, std::vector<std::vector<double>>& lap) {
-  bool CoordinatesFound = false;
-  for (int TimeDetective = 0; TimeDetective<lap.size()-1; TimeDetective++) {
-    if (lap[TimeDetective][2] < CurrentTime and CurrentTime < lap[TimeDetective+1][2]) {
-      double Time1 = lap[TimeDetective][2];
-      double Time2 = lap[TimeDetective+1][2];
-      double x1 = lap[TimeDetective][0];
-      double x2 = lap[TimeDetective+1][0];
-      double CurrentX = x1 + (CurrentTime - Time1)*((x2-x1)/(Time2-Time1));
+DriverLap MovingSmoothly(const std::vector<std::vector<double>>& lap) {//edit start
+  std::vector<double> TimeList;
+  std::vector<double> DistanceList;
+  std::vector<double> PathDistanceList;
+  std::vector<double> PathDistanceList_InMetres;
+  std::vector<std::vector<double>> pixels;
+  double xPrev = lap[0][0];
+  double yPrev = lap[0][1];
+  double SumOfPathDistance = 0;
 
-      double y1 = lap[TimeDetective][1];
-      double y2 = lap[TimeDetective+1][1];
-      double CurrentY = y1 + (CurrentTime - Time1)*((y2-y1)/(Time2-Time1));
-      CoordinatesFound = true;
-      return {(float)CurrentX,(float)CurrentY};
+  for (const auto& ms : lap) {
+    TimeList.push_back(ms[2]);
+    DistanceList.push_back(ms[3]);
+
+    double ArcDistance = std::hypot((ms[0] - xPrev),(ms[1] - yPrev));
+    PathDistanceList.push_back(ArcDistance + SumOfPathDistance);
+    SumOfPathDistance += ArcDistance;
+    xPrev = ms[0];
+    yPrev = ms[1];
+    pixels.push_back({ms[0],ms[1]});
+
+  }
+
+  double PathScaleFactor = DistanceList.back()/PathDistanceList.back();
+  for (const auto& OldDistance : PathDistanceList) {
+    double CorrectedDistance = (PathScaleFactor)*OldDistance;
+    PathDistanceList_InMetres.push_back(CorrectedDistance);
+  }
+  DriverLap DL;
+  DL.time = TimeList;
+  DL.distance = DistanceList;
+  DL.pathdistance = PathDistanceList_InMetres;
+  DL.position = pixels;
+  return DL;
+}
+
+struct PosInLapVariables {
+  int index;
+  double fraction;
+};
+
+PosInLapVariables PosInLap(double value, const std::vector<double>&ChosenList) {
+  PosInLapVariables p;
+
+  if (value < ChosenList.front()) {
+      p.index = 0;
+      p.fraction = 0;
+      return p;
     }
-    else if (lap[TimeDetective][2] == CurrentTime) {
-      CoordinatesFound = true;
-      return {(float)lap[TimeDetective][0],(float)lap[TimeDetective][1]};
+    else if (value > ChosenList.back()) {
+      p.index = ChosenList.size() - 2;
+      p.fraction = 1;
+      return p;
+    }
+
+  for (int index = 0; index<ChosenList.size()-1; index++) {
+
+    if (ChosenList[index] <= value && value <= ChosenList[index+1]) {
+      p.index = index;
+      p.fraction = ((value-ChosenList[index])/(ChosenList[index+1] - ChosenList[index]));
     }
   }
-  if (!CoordinatesFound) {
-      return {(float)lap.back()[0],(float)lap.back()[1]};
-    }
-}
-//start of cubic hermite spline
+  return p;
 
-double CubicHermiteSplineInterpolation(double h, double Numbers[4], double dt) {
-  double Pt1 = (2*pow(h,3) - 3*pow(h,2) + 1)*Numbers[0];
-  double Pt2 = (pow(h,3) - 2*pow(h,2) + h)*Numbers[1]*dt;
-  double Pt3 = (-2*pow(h,3) + 3*pow(h,2))*Numbers[2];
-  double Pt4 = (pow(h,3) - pow(h,2))*Numbers[3]*dt;
-  return Pt1 + Pt2 + Pt3 + Pt4;
-}
+  }//return point posinlap
 
-Vector2 CarPositioning(double CurrentTime, std::vector<std::vector<double>>& lap) {
-  for (int TimeDetective = 0; TimeDetective<lap.size(); TimeDetective++) {
-    if (lap[TimeDetective][2] <= CurrentTime and CurrentTime < lap[TimeDetective+1][2]) {
-      double Time1 = lap[TimeDetective][2];
-      double Time2 = lap[TimeDetective+1][2];
+  Vector2 DriverPosOnTrack(double t, const DriverLap& lap) {
+    PosInLapVariables pv1;
+    pv1 = PosInLap(t,lap.time);
+    double d = lap.distance[(pv1.index)] + pv1.fraction*(lap.distance[(pv1.index+1)]-lap.distance[(pv1.index)]);
 
-      double x1 = lap[TimeDetective][0];
-      double x2 = lap[TimeDetective+1][0];
-
-      double y1 = lap[TimeDetective][1];
-      double y2 = lap[TimeDetective+1][1];
-
-      double TimePrev;
-      double TimeNext;
-      double xPrev;
-      double xNext;
-      double yPrev;
-      double yNext;
-      if (TimeDetective == 0){
-        TimePrev = Time1;
-        TimeNext = lap[TimeDetective+2][2];
-        xPrev = x1;
-        xNext = lap[TimeDetective+2][0];
-        yPrev = y1;
-        yNext = lap[TimeDetective+2][1];
-      }
-      else if (TimeDetective == lap.size()-1) {
-        TimeNext = Time2;
-        TimePrev = lap[TimeDetective-1][2];
-        xNext = x2;
-        xPrev = lap[TimeDetective-1][0];
-        yNext = y2;
-        yPrev = lap[TimeDetective-1][1];
-      }
-      else {
-        TimePrev = lap[TimeDetective-1][2];
-        TimeNext = lap[TimeDetective+2][2];
-        xPrev = lap[TimeDetective-1][0];
-        xNext = lap[TimeDetective+2][0];
-        yPrev = lap[TimeDetective-1][1];
-        yNext = lap[TimeDetective+2][1];
-      }
+    PosInLapVariables pv2;
+    pv2 = PosInLap(d,lap.pathdistance);
+    double positionX = lap.position[pv2.index][0] + pv2.fraction*(lap.position[pv2.index + 1][0] - lap.position[pv2.index][0]);
+    double positionY = lap.position[pv2.index][1] + pv2.fraction*(lap.position[pv2.index + 1][1] - lap.position[pv2.index][1]);
     
-      double m0X = (x2 - xPrev)/(Time2 - TimePrev);
-      double m1X = (xNext - x1)/(TimeNext - Time1);
-      double m0Y = (y2 - yPrev)/(Time2 - TimePrev);
-      double m1Y = (yNext - y1)/(TimeNext - Time1);
-
-      double NumbersX[4] = {x1,m0X,x2,m1X};
-      double NumbersY[4] = {y1,m0Y,y2,m1Y};
-      double TimeH = (CurrentTime - Time1)/(Time2 - Time1);
-
-      double CurrentX = CubicHermiteSplineInterpolation(TimeH,NumbersX,(Time2-Time1));
-      double CurrentY = CubicHermiteSplineInterpolation(TimeH,NumbersY,(Time2-Time1));      
-      return {(float)CurrentX,(float)CurrentY};
-    }
-    }//return point 
-    return {(float)lap.back()[0], (float)lap.back()[1]};
+    return {(float)positionX,(float)positionY};
   }
 
 int main() {
@@ -242,8 +241,9 @@ int main() {
   auto boundsVer = FindBounds(RotatedVer);
   std::vector<std::vector<double>> PixelsReceivedVER = LapsToPixels(boundsVer, RotatedVer);
 
-  Vector2 pos = CarPositioning(0,PixelsReceivedPIA);
-  printf("Position: (%.2f, %.2f)\n", pos.x, pos.y);
+  auto PIAlap = MovingSmoothly(PixelsReceivedPIA);
+  auto VERlap = MovingSmoothly(PixelsReceivedVER);
+
 
   SetConfigFlags(FLAG_VSYNC_HINT);
   InitWindow(WIDTH, HEIGHT, "F1 Telemetry Comparer");
@@ -272,13 +272,15 @@ int main() {
       }
 
       DrawCircleV(
-        CarPositioning(t,PixelsReceivedPIA),
+        //CarPositioning(t,PixelsReceivedPIA),
+        DriverPosOnTrack(t,PIAlap),
         10.0f,
         ORANGE
       );
 
       DrawCircleV(
-        CarPositioning(t,PixelsReceivedVER),
+        //CarPositioning(t,PixelsReceivedVER),
+        DriverPosOnTrack(t,VERlap),
         10.0f,
         BLUE
       );
@@ -288,4 +290,4 @@ int main() {
     }
     CloseWindow();
     return 0;
-  }
+  }//come back here if fails
