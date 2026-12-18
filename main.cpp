@@ -136,7 +136,7 @@ std::vector<std::vector<double>> LapsToPixels(Bounds b, std::vector<std::vector<
   return pixels;
 }
 
-Vector2 CarPositioning(double CurrentTime, std::vector<std::vector<double>>& lap) {
+Vector2 CarPositioningLinear(double CurrentTime, std::vector<std::vector<double>>& lap) {
   bool CoordinatesFound = false;
   for (int TimeDetective = 0; TimeDetective<lap.size()-1; TimeDetective++) {
     if (lap[TimeDetective][2] < CurrentTime and CurrentTime < lap[TimeDetective+1][2]) {
@@ -161,6 +161,75 @@ Vector2 CarPositioning(double CurrentTime, std::vector<std::vector<double>>& lap
       return {(float)lap.back()[0],(float)lap.back()[1]};
     }
 }
+//start of cubic hermite spline
+
+double CubicHermiteSplineInterpolation(double h, double Numbers[4], double dt) {
+  double Pt1 = (2*pow(h,3) - 3*pow(h,2) + 1)*Numbers[0];
+  double Pt2 = (pow(h,3) - 2*pow(h,2) + h)*Numbers[1]*dt;
+  double Pt3 = (-2*pow(h,3) + 3*pow(h,2))*Numbers[2];
+  double Pt4 = (pow(h,3) - pow(h,2))*Numbers[3]*dt;
+  return Pt1 + Pt2 + Pt3 + Pt4;
+}
+
+Vector2 CarPositioning(double CurrentTime, std::vector<std::vector<double>>& lap) {
+  for (int TimeDetective = 0; TimeDetective<lap.size(); TimeDetective++) {
+    if (lap[TimeDetective][2] <= CurrentTime and CurrentTime < lap[TimeDetective+1][2]) {
+      double Time1 = lap[TimeDetective][2];
+      double Time2 = lap[TimeDetective+1][2];
+
+      double x1 = lap[TimeDetective][0];
+      double x2 = lap[TimeDetective+1][0];
+
+      double y1 = lap[TimeDetective][1];
+      double y2 = lap[TimeDetective+1][1];
+
+      double TimePrev;
+      double TimeNext;
+      double xPrev;
+      double xNext;
+      double yPrev;
+      double yNext;
+      if (TimeDetective == 0){
+        TimePrev = Time1;
+        TimeNext = lap[TimeDetective+2][2];
+        xPrev = x1;
+        xNext = lap[TimeDetective+2][0];
+        yPrev = y1;
+        yNext = lap[TimeDetective+2][1];
+      }
+      else if (TimeDetective == lap.size()-1) {
+        TimeNext = Time2;
+        TimePrev = lap[TimeDetective-1][2];
+        xNext = x2;
+        xPrev = lap[TimeDetective-1][0];
+        yNext = y2;
+        yPrev = lap[TimeDetective-1][1];
+      }
+      else {
+        TimePrev = lap[TimeDetective-1][2];
+        TimeNext = lap[TimeDetective+2][2];
+        xPrev = lap[TimeDetective-1][0];
+        xNext = lap[TimeDetective+2][0];
+        yPrev = lap[TimeDetective-1][1];
+        yNext = lap[TimeDetective+2][1];
+      }
+    
+      double m0X = (x2 - xPrev)/(Time2 - TimePrev);
+      double m1X = (xNext - x1)/(TimeNext - Time1);
+      double m0Y = (y2 - yPrev)/(Time2 - TimePrev);
+      double m1Y = (yNext - y1)/(TimeNext - Time1);
+
+      double NumbersX[4] = {x1,m0X,x2,m1X};
+      double NumbersY[4] = {y1,m0Y,y2,m1Y};
+      double TimeH = (CurrentTime - Time1)/(Time2 - Time1);
+
+      double CurrentX = CubicHermiteSplineInterpolation(TimeH,NumbersX,(Time2-Time1));
+      double CurrentY = CubicHermiteSplineInterpolation(TimeH,NumbersY,(Time2-Time1));      
+      return {(float)CurrentX,(float)CurrentY};
+    }
+    }//return point 
+    return {(float)lap.back()[0], (float)lap.back()[1]};
+  }
 
 int main() {
   auto pia = loadLap("PIA.csv");
@@ -173,11 +242,12 @@ int main() {
   auto boundsVer = FindBounds(RotatedVer);
   std::vector<std::vector<double>> PixelsReceivedVER = LapsToPixels(boundsVer, RotatedVer);
 
-  Vector2 pos = CarPositioning(1000,PixelsReceivedPIA);
+  Vector2 pos = CarPositioning(0,PixelsReceivedPIA);
   printf("Position: (%.2f, %.2f)\n", pos.x, pos.y);
 
+  SetConfigFlags(FLAG_VSYNC_HINT);
   InitWindow(WIDTH, HEIGHT, "F1 Telemetry Comparer");
-  SetTargetFPS(60);
+  SetTargetFPS(120);
 
   double t = 0.0;
   while (!WindowShouldClose()) {
@@ -213,6 +283,7 @@ int main() {
         BLUE
       );
 
+    DrawFPS(10,10);
     EndDrawing();
     }
     CloseWindow();

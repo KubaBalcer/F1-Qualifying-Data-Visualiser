@@ -47,7 +47,7 @@ build cmake_object_order_depends_target_f1: phony || .
 build CMakeFiles/f1.dir/main.cpp.obj: CXX_COMPILER__f1_unscanned_ C$:/Users/kubab/Downloads/F1$ Telemetry$ C++$ App/main.cpp || cmake_object_order_depends_target_f1
   DEFINES = -DGRAPHICS_API_OPENGL_33 -DPLATFORM_DESKTOP -DUSE_LIBTYPE_SHARED
   DEP_FILE = CMakeFiles\f1.dir\main.cpp.obj.d
-  FLAGS = -std=gnu++17
+  FLAGS = -std=gnu++17 -Wall -Wextra
   OBJECT_DIR = CMakeFiles\f1.dir
   OBJECT_FILE_DIR = CMakeFiles\f1.dir
   TARGET_SUPPORT_DIR = CMakeFiles\f1.dir

@@ -7,4 +7,5 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)#<-----the program will fail rather than usin
 find_package(raylib CONFIG REQUIRED)
 # target_link_libraries(f1 PRIVATE raylib)
 add_executable(f1 main.cpp)#<----------------------------------------------creates the executable for our expanding files
+target_compile_options(f1 PRIVATE -Wall -Wextra)
 target_link_libraries(f1 PRIVATE raylib)
