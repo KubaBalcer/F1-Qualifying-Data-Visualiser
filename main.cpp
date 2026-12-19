@@ -14,6 +14,8 @@ const int HEIGHT = 1000;
 const int WIDTH = 1800;
 const int MARGIN = 40;
 
+int RotationAngle = 0;
+
 // struct Vector2 {
 //   double x;
 //   double y;
@@ -118,19 +120,29 @@ std::vector<std::vector<double>> RotateTrack(const std::vector<f1Sample>& lap) {
   double MinimumScaleFound;
   std::vector<std::vector<double>> FinalRotatedLap;
   // std::vector<std::vector<double>> RotatedLap;
-  for (int i=0; i<360;i++) {
-    std::vector<std::vector<double>> RotatedLap;
+  if (RotationAngle == 0) {
+    for (int i=0; i<360;i++) {
+      std::vector<std::vector<double>> RotatedLap;
+      for (const auto& r : lap) {
+        NewXValue = (r.x)*cos(DegreesToRadians(i)) - (r.y)*sin(DegreesToRadians(i));
+        NewYValue = (r.x)*sin(DegreesToRadians(i)) + (r.y)*cos(DegreesToRadians(i));
+        RotatedLap.push_back({NewXValue,NewYValue,r.time,r.distance,r.speed});// rotated the values based off each degree in the loop
+      }
+      CurrentBounds = FindBounds(RotatedLap);// is entered into bounds to find the min and max of x and y values
+      MinimumScaleFound = FindScale(CurrentBounds);
+      if (MinimumScaleFound >= CurrentMinimumScale) {
+        CurrentMinimumScale = MinimumScaleFound;
+        FinalRotatedLap = RotatedLap;
+        RotationAngle = i;
+      }
+    }
+  }
+  else {
     for (const auto& r : lap) {
-      NewXValue = (r.x)*cos(DegreesToRadians(i)) - (r.y)*sin(DegreesToRadians(i));
-      NewYValue = (r.x)*sin(DegreesToRadians(i)) + (r.y)*cos(DegreesToRadians(i));
-      RotatedLap.push_back({NewXValue,NewYValue,r.time,r.distance,r.speed});// rotated the values based off each degree in the loop
-    }
-    CurrentBounds = FindBounds(RotatedLap);// is entered into bounds to find the min and max of x and y values
-    MinimumScaleFound = FindScale(CurrentBounds);
-    if (MinimumScaleFound >= CurrentMinimumScale) {
-      CurrentMinimumScale = MinimumScaleFound;
-      FinalRotatedLap = RotatedLap;
-    }
+        NewXValue = (r.x)*cos(DegreesToRadians(RotationAngle)) - (r.y)*sin(DegreesToRadians(RotationAngle));
+        NewYValue = (r.x)*sin(DegreesToRadians(RotationAngle)) + (r.y)*cos(DegreesToRadians(RotationAngle));
+        FinalRotatedLap.push_back({NewXValue,NewYValue,r.time,r.distance,r.speed});// rotated the values based off each degree in the loop
+      }
   }
   return FinalRotatedLap;
 }
